@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Siófoki Küldetés – A balatoni nyár megmentése</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-dark: #0a192f;
+            --accent-blue: #00d2ff;
+            --text-light: #e6f1ff;
+            --success: #4caf50;
+            --danger: #ff4b2b;
+            --gold: #ffd700;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Montserrat', sans-serif; }
+        body { background-color: var(--primary-dark); color: var(--text-light); line-height: 1.6; }
+
+        .screen { display: none; min-height: 100vh; padding: 20px; flex-direction: column; animation: fadeIn 0.4s ease; }
+        .screen.active { display: flex; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        h1, h2 { font-weight: 900; text-transform: uppercase; color: var(--accent-blue); margin-bottom: 15px; }
+        .card { background: rgba(255,255,255,0.05); padding: 20px; border-radius: 15px; border: 1px solid rgba(0,210,255,0.2); margin-bottom: 20px; }
+        
+        input { width: 100%; padding: 15px; margin: 10px 0; border-radius: 10px; border: none; background: rgba(255,255,255,0.1); color: white; font-size: 1rem; border: 1px solid transparent; }
+        input:focus { border-color: var(--accent-blue); outline: none; }
+        
+        .btn-primary { background: linear-gradient(45deg, #00d2ff, #3a7bd5); color: white; font-weight: bold; border: none; padding: 18px; border-radius: 12px; cursor: pointer; text-transform: uppercase; letter-spacing: 1px; width: 100%; }
+        .btn-secondary { background: transparent; border: 2px solid var(--accent-blue); color: var(--accent-blue); padding: 12px; border-radius: 12px; font-weight: bold; margin-top: 10px; width: 100%; cursor: pointer; }
+        
+        #timer-bar { position: sticky; top: 0; background: rgba(10, 25, 47, 0.95); padding: 15px; text-align: center; border-bottom: 2px solid var(--accent-blue); z-index: 1000; font-weight: 900; font-size: 1.4rem; color: var(--danger); }
+        
+        .mission-box { border-left: 4px solid var(--accent-blue); padding-left: 15px; margin: 15px 0; }
+        .photo-task { color: var(--gold); font-weight: bold; font-size: 0.95rem; margin-top: 10px; background: rgba(255, 215, 0, 0.1); padding: 10px; border-radius: 8px; }
+        
+        .photo-preview { width: 100%; height: 200px; background: #112240; border: 2px dashed var(--accent-blue); display: flex; align-items: center; justify-content: center; border-radius: 12px; margin: 15px 0; overflow: hidden; position: relative; }
+        .photo-preview img { width: 100%; height: 100%; object-fit: cover; }
+        
+        .result-item { border-bottom: 2px solid rgba(0,210,255,0.2); padding: 20px 0; text-align: left; }
+        .result-item img { width: 100%; border-radius: 10px; margin: 10px 0; border: 1px solid var(--accent-blue); }
+        .res-label { font-size: 0.8rem; text-transform: uppercase; color: var(--accent-blue); font-weight: bold; }
+        .res-val { margin-bottom: 8px; font-size: 0.95rem; }
+        .correct-ans { color: var(--success); font-weight: bold; }
+
+        .hint { font-size: 0.8rem; color: var(--danger); display: none; margin-bottom: 10px; }
+        ul { margin-left: 20px; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+    <div id="screen-start" class="screen active">
+        <div style="text-align:center; margin-top: 40px;">
+            <h1 style="font-size: 2.2rem;">Siófoki Küldetés</h1>
+            <p style="color: var(--accent-blue); font-weight: bold;">A BALATONI NYÁR MEGMENTÉSE</p>
+        </div>
+        <div class="card" style="margin-top: 30px;">
+            <p>Egy különös balatoni vihar közeledik. A balatoni nyár energiája eltűnt Siófokról. A csapatok feladata, hogy végigjárják a város fontos pontjait, megoldják a küldetéseket, és visszaszerezzék a balatoni nyár erejét.</p>
+        </div>
+        <button class="btn-primary" onclick="showScreen('screen-setup')">Indulhat a küldetés!</button>
+    </div>
+
+    <div id="screen-setup" class="screen">
+        <h2>Csapatregisztráció</h2>
+        <div class="card">
+            <input type="text" id="team-name" placeholder="Csapatnév...">
+            <input type="text" id="team-members" placeholder="Csapattagok nevei (vesszővel elválasztva)...">
+        </div>
+        <div class="card" style="font-size: 0.85rem;">
+            <h3>FONTOS SZABÁLYOK:</h3>
+            <ul>
+                <li>Maradjatok együtt, vigyázzatok egymásra!</li>
+                <li>Nem kell bemenni veszélyes vagy zárt helyekre.</li>
+                <li>Minden állomáshoz kötelező bizonyíték kell.</li>
+                <li>A kreativitás extra pontot ér.</li>
+                <li>A játék során használhattok térképet és internetet.</li>
+            </ul>
+        </div>
+        <button class="btn-primary" onclick="startGame()">KÜLDETÉS INDÍTÁSA</button>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div id="timer-bar">BALATONI VIHAR ÉRKEZIK: <span id="timer">90:00</span></div>
+        <div style="margin-top:10px; display:flex; justify-content: space-between;">
+            <span id="station-count" style="color: var(--accent-blue); font-weight:bold;">1/8 ÁLLOMÁS</span>
+            <span id="score-display" style="font-weight:bold;">PONT: 0</span>
+        </div>
+        <h2 id="station-title">Helyszín</h2>
+
+        <div class="mission-box">
+            <p id="station-questions" style="white-space: pre-line; font-weight: bold;"></p>
+            <div class="photo-task" id="station-photo-task"></div>
+        </div>
+
+        <div class="card" id="input-area">
+            <label style="font-size: 0.8rem; opacity: 0.8;">Írjátok ide a válaszokat (vesszővel elválasztva):</label>
+            <input type="text" id="answer-input" placeholder="Válaszok helye...">
+            <p id="error-msg" class="hint">⚠️ Valamelyik válasz nem pontos. Nézzetek körül vagy keressetek rá újra!</p>
+            
+            <div class="photo-preview" onclick="document.getElementById('file-input').click()">
+                <span id="photo-placeholder">📸 KÖTELEZŐ FOTÓ ELKÉSZÍTÉSE</span>
+                <img id="preview-img" style="display:none;">
+            </div>
+            <input type="file" id="file-input" accept="image/*" capture="camera" style="display:none;" onchange="handleFileUpload(this)">
+            
+            <button class="btn-primary" onclick="submitStation()">KÜLDETÉS ELLENŐRZÉSE</button>
+        </div>
+
+        <div id="nav-card" class="card" style="display:none; border-color: var(--success); background: rgba(76, 175, 80, 0.1);">
+            <h3 style="color: var(--success);">KÜLDETÉS SIKERES! ✅</h3>
+            <p id="nav-text" style="margin: 10px 0; font-style: italic;"></p>
+            <button class="btn-secondary" id="maps-link">Megnyitás Google Mapsben</button>
+            <button class="btn-primary" style="margin-top:15px; background: var(--success);" onclick="nextStation()">MEGÉRKEZTÜNK A KÖVETKEZŐ PONTHOZ</button>
+        </div>
+
+        <button class="btn-secondary" style="color: var(--danger); border-color: var(--danger); margin-bottom: 20px;" onclick="sos()">SEGÍTSÉG / SZOVEZŐK KAPCSOLAT</button>
+    </div>
+
+    <div id="screen-finish" class="screen" style="text-align:center;">
+        <h1 style="color: var(--success); font-size: 2.2rem; margin-top:20px;">KÜLDETÉS TELJESÍTVE</h1>
+        <p style="font-weight: bold; letter-spacing: 1px;">SIÓFOK MEGMENTVE – A BALATONI NYÁR VISSZATÉRT</p>
+        
+        <div class="card" style="margin-top: 20px;">
+            <h2 style="font-size: 2.5rem; color: var(--gold);"><span id="final-score">0</span> PONT</h2>
+            <p>Időeredmény: <span id="final-time"></span></p>
+        </div>
+
+        <h2 style="margin-top: 30px; color: var(--accent-blue);">KÜLDETÉSI JELENTÉS</h2>
+        <div id="results-container" class="card"></div>
+
+        <div class="card" style="background: rgba(255,215,0,0.05); border-color: var(--gold);">
+            <h3>OPCIONÁLIS BÓNUSZ FELADATOK ELLENŐRZÉSE</h3>
+            <p style="font-size: 0.85rem; margin-bottom: 10px;">Mutassátok meg a szervezőnek, ha megcsináltátok ezeket a plusz fotókat (bármelyik +50 pont):</p>
+            <ul style="text-align: left; font-size: 0.9rem;">
+                <li>Sirály vagy sirályos tárgy lefotózása.</li>
+                <li>Ugrós csapatfotó valahol a parton.</li>
+                <li>Tipikus balatoni retro dolog.</li>
+                <li>A „balatoni nyár” életérzés fotója.</li>
+                <li>Különleges balatoni felirat vagy tábla.</li>
+            </ul>
+        </div>
+
+        <button class="btn-secondary" style="margin-bottom: 40px; opacity: 0.5;" onclick="location.reload()">ÚJ JÁTÉK INDÍTÁSA</button>
+    </div>
+
+    <script>
+        const stations = [
+            {
+                title: "1. Siófoki Hajóállomás",
+                questions: "• Milyen hajójáratok indulnak innen?\n• Keressetek egy hajónevet!\n• Mikor indult el a balatoni gőzhajózás? (Évszám)",
+                photo: "FOTÓ: Készítsetek „kapitányfotót” a csapattal (min. 3 fő) a hajók előtt!",
+                correct: "1846",
+                fullAnswer: "A balatoni gőzhajózás 1846-ban indult el a Kisfaludy gőzhajóval.",
+                nav: "Induljatok a part mentén kelet felé a rózsákkal teli parkhoz.",
+                loc: "Siófoki Hajóállomás"
+            },
+            {
+                title: "2. Rózsakert",
+                questions: "• Hány különböző színű rózsát találtok?\n• Keressetek egy szobrot vagy emléktáblát! Mi a neve?\n• Miért népszerűek a rózsakertek a Balaton környékén?",
+                photo: "FOTÓ: Készítsetek balatoni képeslap-hangulatú fotót a csapattal!",
+                correct: "karinthy",
+                fullAnswer: "A parkban található többek között Karinthy Frigyes és Krúdy Gyula szobra/emléke is.",
+                nav: "Haladjatok tovább a parton Siófok híres nyári bulihelye felé.",
+                loc: "Siófoki Rózsakert"
+            },
+            {
+                title: "3. Plázs bejárata",
+                questions: "• Mire használják nyáron a Plázs területét?\n• Milyen eseményeket rendeznek itt?\n• Körülbelül hány ember férhet el egy nagy koncerten?",
+                photo: "FOTÓ: Készítsetek koncertpromó fotót vagy fesztiválhangulatú képet! (A Plázs zárva van, nem kell bemenni!)",
+                correct: "koncert",
+                fullAnswer: "A Plázs a Balaton nagyszínpada, ahol hatalmas koncerteket és bulikat rendeznek nyáron.",
+                nav: "A balatoni vihar közeledik. A csapatoknak ideiglenes bázist kell találniuk, ahol a küldetés résztvevői megszálltak: Hotel Carpe Diem.",
+                loc: "Siófok Plázs"
+            },
+            {
+                title: "4. Hotel Carpe Diem",
+                questions: "• Mit jelent latinul az, hogy Carpe Diem?\n• Miért lehet jó neve egy balatoni hotelnek?\n• Milyen szolgáltatásokat kínál a hotel?",
+                photo: "FOTÓ: Készítsetek „expedíciós főhadiszállás” fotót vagy hotelreklám képet!",
+                correct: "mának",
+                fullAnswer: "A Carpe Diem jelentése: Élj a mának! Tökéletes név egy balatoni nyaraláshoz.",
+                nav: "Most induljatok a város közepe felé, oda, ahonnan a vonatok indulnak.",
+                loc: "Hotel Carpe Diem Siófok"
+            },
+            {
+                title: "5. Siófok vasútállomás",
+                questions: "• Milyen nagyvárosokba lehet innen eljutni?\n• Mennyi idő körülbelül Budapestre egy gyorsvonat?\n• Szerintetek az állomásépület inkább régi vagy modern stílusú? (Maradjatok az állomás előtt!)",
+                photo: "FOTÓ: Készítsetek „Megérkeztünk a Balatonra!” hangulatú fotót!",
+                correct: "budapest",
+                fullAnswer: "Innen közvetlen vonatok járnak Budapestre (kb. 1 óra 20 perc alatt), Nagykanizsára és Pécsre is.",
+                nav: "Az állomás mellett egy parkot találtok zenepavilonnal és szobrokkal.",
+                loc: "Siófok Vasútállomás"
+            },
+            {
+                title: "6. Millennium Park",
+                questions: "• Keressetek egy szobrot vagy emlékművet! Mit ábrázol?\n• Miért fontos ez a park Siófok számára?",
+                photo: "FOTÓ: Készítsetek „régi balatoni nyár” hangulatú képet a parkban!",
+                correct: "pavilon",
+                fullAnswer: "A park közepén a híres Zenepavilon áll, benne Kálmán Imre szobrával.",
+                nav: "A következő állomás egy híres zeneszerzőhöz kapcsolódik.",
+                loc: "Siófok Millennium Park"
+            },
+            {
+                title: "7. Kálmán Imre szobor",
+                questions: "• Ki volt Kálmán Imre?\n• Milyen zenei stílusban alkotott?\n• Nevezzetek meg egy híres művet tőle!\n• Miért fontos Siófoknak?",
+                photo: "FOTÓ: Készítsetek operett-plakátot vagy dramatikus színházi fotót a szobornál!",
+                correct: "operett",
+                fullAnswer: "Kálmán Imre Siófok szülötte, a világ egyik leghíresebb operettszerzője (pl. Csárdáskirálynő).",
+                nav: "A balatoni nyár energiáját a város legmagasabb tornya őrzi.",
+                loc: "Kálmán Imre szobor Siófok"
+            },
+            {
+                title: "8. Siófoki Víztorony",
+                questions: "• Mikor épült a víztorony?\n• Milyen magas?\n• Mire használták eredetileg?\n• Miért fontos ma is Siófok számára?",
+                photo: "FOTÓ: Készítsetek filmplakátot a saját csapatotok balatoni küldetéséről a toronnyal!",
+                correct: "1912",
+                fullAnswer: "A Víztorony 1912-ben épült, 45 méter magas, és ma a város legfontosabb jelképe.",
+                nav: "KÜLDETÉS TELJESÍTVE!",
+                loc: "Siófoki Víztorony"
+            }
+        ];
+
+        let currentIdx = 0;
+        let score = 0;
+        let timeLeft = 90 * 60;
+        let timerInterval;
+        let history = [];
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            window.scrollTo(0,0);
+        }
+
+        function startGame() {
+            if(!document.getElementById('team-name').value) return alert("Kérlek, adj meg egy csapatnevet!");
+            showScreen('screen-game');
+            updateStation();
+            startTimer();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                let m = Math.floor(timeLeft / 60);
+                let s = timeLeft % 60;
+                document.getElementById('timer').innerText = `${m}:${s < 10 ? '0' : ''}${s}`;
+                if(timeLeft <= 0) endGame();
+            }, 1000);
+        }
+
+        function updateStation() {
+            const s = stations[currentIdx];
+            document.getElementById('station-title').innerText = s.title;
+            document.getElementById('station-questions').innerText = s.questions;
+            document.getElementById('station-photo-task').innerText = s.photo;
+            document.getElementById('station-count').innerText = `${currentIdx + 1} / ${stations.length} ÁLLOMÁS`;
+            document.getElementById('answer-input').value = '';
+            document.getElementById('preview-img').style.display = 'none';
+            document.getElementById('photo-placeholder').style.display = 'block';
+            document.getElementById('nav-card').style.display = 'none';
+            document.getElementById('input-area').style.display = 'block';
+            document.getElementById('error-msg').style.display = 'none';
+        }
+
+        function handleFileUpload(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    document.getElementById('preview-img').src = e.target.result;
+                    document.getElementById('preview-img').style.display = 'block';
+                    document.getElementById('photo-placeholder').style.display = 'none';
+                };
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function submitStation() {
+            const userAns = document.getElementById('answer-input').value;
+            const img = document.getElementById('preview-img').src;
+            const key = stations[currentIdx].correct.toLowerCase();
+
+            if(!img || img.includes('none')) return alert("A bizonyíték fotó elkészítése kötelező!");
+            if(!userAns) return alert("Kérlek, válaszolj a kérdésekre!");
+
+            if(userAns.toLowerCase().includes(key)) {
+                history.push({
+                    station: stations[currentIdx].title,
+                    userAns: userAns,
+                    correctAns: stations[currentIdx].fullAnswer,
+                    photo: img,
+                    points: 100
+                });
+
+                score += 100;
+                document.getElementById('score-display').innerText = `PONT: ${score}`;
+                
+                if(currentIdx < stations.length - 1) {
+                    document.getElementById('input-area').style.display = 'none';
+                    document.getElementById('nav-text').innerText = stations[currentIdx].nav;
+                    document.getElementById('nav-card').style.display = 'block';
+                    document.getElementById('maps-link').onclick = () => {
+                        window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(stations[currentIdx+1].loc)}`);
+                    };
+                } else {
+                    endGame();
+                }
+            } else {
+                document.getElementById('error-msg').style.display = 'block';
+            }
+        }
+
+        function nextStation() {
+            currentIdx++;
+            updateStation();
+        }
+
+        function sos() {
+            alert("Kapcsolat a szervezőkkel:\nTelefonszám: +36 30 123 4567\nBázis pont: Siófoki Víztorony bejárata");
+        }
+
+        function endGame() {
+            clearInterval(timerInterval);
+            const timeBonus = Math.max(0, Math.floor(timeLeft / 10));
+            const finalScore = score + timeBonus;
+            
+            document.getElementById('final-score').innerText = finalScore;
+            document.getElementById('final-time').innerText = (90 - Math.ceil(timeLeft/60)) + " perc";
+
+            const container = document.getElementById('results-container');
+            container.innerHTML = history.map(item => `
+                <div class="result-item">
+                    <h3 style="color: var(--accent-blue);">${item.station}</h3>
+                    <img src="${item.photo}">
+                    <p class="res-label">Ti válaszaitok:</p>
+                    <p class="res-val">${item.userAns}</p>
+                    <p class="res-label">Hivatalos megoldás:</p>
+                    <p class="res-val correct-ans">${item.correctAns}</p>
+                    <p style="text-align:right; font-weight:bold; color:var(--success);">+${item.points} pont</p>
+                </div>
+            `).join('');
+
+            container.innerHTML += `
+                <div class="result-item" style="border:none;">
+                    <h3 style="color:var(--gold);">Időbónusz a gyorsaságért</h3>
+                    <p>Mivel a vihar előtt sikerült beérni ${Math.floor(timeLeft/60)} perccel:</p>
+                    <p style="text-align:right; font-weight:bold; color:var(--gold);">+${timeBonus} pont</p>
+                </div>
+            `;
+
+            showScreen('screen-finish');
+        }
+    </script>
+</body>
+</html>
